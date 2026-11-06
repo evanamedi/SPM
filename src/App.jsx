@@ -2,12 +2,20 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Icon } from "./components/ui.jsx";
 import ThemeControl from "./components/ThemeControl.jsx";
-import { project } from "./mockData.js";
+import { useAppState } from "./state/AppStateProvider.jsx";
 import Projects from "./pages/Projects.jsx";
 import General from "./pages/General.jsx";
-import Requirements from "./pages/Requirements.jsx";
-import Effort from "./pages/Effort.jsx";
-import Totals from "./pages/Totals.jsx";
+
+function PendingProjectSection({ title }) {
+  return (
+    <section className="card">
+      <h1 className="section-title">{title}</h1>
+      <p className="mt-2 text-secondary">
+        This project section is not connected to saved data yet.
+      </p>
+    </section>
+  );
+}
 
 const sections = [
   ["general", "General", ""],
@@ -16,12 +24,15 @@ const sections = [
   ["totals", "Effort totals", "/totals"],
 ];
 export default function App() {
+  const { projects, createProject, updateProject, deleteProject } = useAppState();
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
-  const inProject = location.pathname.startsWith(`/projects/${project.id}`);
+  const projectId = location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
+  const project = projects.find((item) => item.id === projectId);
+  const inProject = Boolean(project);
   const section = location.pathname.split("/")[3] || "general";
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -29,6 +40,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  // Project links follow the selected session project, rather than a sample ID.
   const links = (mobile = false) =>
     sections.map(([key, label, suffix]) => (
       <Link
@@ -56,6 +68,7 @@ export default function App() {
       >
         Skip to content
       </a>
+      {/* Desktop project navigation and the persistent app shell. */}
       <aside
         id="primary-sidebar"
         className={`fixed inset-y-0 left-0 hidden flex-col border-r border-border bg-sidebar py-4 transition-[width] duration-200 motion-reduce:transition-none md:flex ${sidebarCollapsed ? "w-[72px] px-3" : "w-[232px] px-4"}`}
@@ -166,26 +179,41 @@ export default function App() {
           id="main"
           className="mx-auto max-w-[1320px] px-5 py-7 pb-28 md:p-8 md:pb-14"
         >
+          {/* The dashboard is live; other project sections stay data-safe until implemented. */}
           <Routes>
             <Route path="/" element={<Navigate to="/projects" replace />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path={`/projects/${project.id}`} element={<General />} />
             <Route
-              path={`/projects/${project.id}/requirements`}
-              element={<Requirements />}
+              path="/projects"
+              element={
+                <Projects
+                  projects={projects}
+                  onCreate={createProject}
+                  onUpdate={updateProject}
+                  onDelete={deleteProject}
+                />
+              }
             />
             <Route
-              path={`/projects/${project.id}/effort`}
-              element={<Effort />}
+              path="/projects/:projectId"
+              element={project ? <General project={project} /> : <Navigate to="/projects" replace />}
             />
             <Route
-              path={`/projects/${project.id}/totals`}
-              element={<Totals />}
+              path="/projects/:projectId/requirements"
+              element={project ? <PendingProjectSection title="Requirements" /> : <Navigate to="/projects" replace />}
+            />
+            <Route
+              path="/projects/:projectId/effort"
+              element={project ? <PendingProjectSection title="Log effort" /> : <Navigate to="/projects" replace />}
+            />
+            <Route
+              path="/projects/:projectId/totals"
+              element={project ? <PendingProjectSection title="Effort totals" /> : <Navigate to="/projects" replace />}
             />
             <Route path="*" element={<Navigate to="/projects" replace />} />
           </Routes>
         </main>
       </div>
+      {/* Keep the mobile section navigation tied to the selected project. */}
       {inProject && (
         <nav
           aria-label="Mobile project sections"

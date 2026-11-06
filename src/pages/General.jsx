@@ -1,4 +1,3 @@
-import { project } from "../mockData.js";
 import {
   Avatar,
   Icon,
@@ -6,11 +5,12 @@ import {
   PlaceholderButton,
   Status,
 } from "../components/ui.jsx";
-export default function General() {
+export default function General({ project }) {
   return (
     <>
+      {/* The project heading and saved details follow the selected card. */}
       <PageHeading
-        title="General"
+        title={project.name}
         subtitle="Project details, team members and risks."
       />
       <section className="card mb-5">
@@ -21,30 +21,38 @@ export default function General() {
         <div className="mt-5 grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div>
             <p className="label">Description</p>
-            <p className="mt-2 text-sm leading-relaxed text-secondary">
-              {project.description}
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-secondary">
+              {project.description || "No description added yet."}
             </p>
           </div>
           <div>
             <p className="label">Owner / project manager</p>
-            <span className="mt-2 flex items-center gap-2">
-              <Avatar name={project.owner} />
-              {project.owner}
-            </span>
+            {project.owner ? (
+              <span className="mt-2 flex items-center gap-2">
+                <Avatar name={project.owner} />
+                {project.owner}
+              </span>
+            ) : (
+              <p className="mt-2 text-sm text-muted">No owner added yet.</p>
+            )}
           </div>
         </div>
       </section>
+      {/* Member and risk lists are truthful to session data; their controls come later. */}
       <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
         <section className="card">
           <h2 className="section-title">Team members</h2>
           <ul className="my-4 divide-y divide-border">
-            {project.members.map((name) => (
-              <li className="flex items-center gap-2 py-3" key={name}>
-                <Avatar name={name} />
-                <span className="flex-1">{name}</span>
+            {project.members.map((member) => (
+              <li className="flex items-center gap-2 py-3" key={member.id}>
+                <Avatar name={member.name} />
+                <span className="flex-1">{member.name}</span>
               </li>
             ))}
           </ul>
+          {project.members.length === 0 && (
+            <p className="my-4 text-sm text-muted">No team members yet.</p>
+          )}
           <PlaceholderButton>
             <Icon name="plus" />
             Add member
@@ -62,7 +70,7 @@ export default function General() {
             {project.risks.map((risk, index) => (
               <li
                 className="flex items-start justify-between gap-4 py-4"
-                key={risk.description}
+                key={risk.id}
               >
                 <div>
                   <span className="id-chip">R-{index + 1}</span>
@@ -74,6 +82,9 @@ export default function General() {
               </li>
             ))}
           </ul>
+          {project.risks.length === 0 && (
+            <p className="mt-4 text-sm text-muted">No risks yet.</p>
+          )}
         </section>
       </div>
     </>
