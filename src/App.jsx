@@ -5,6 +5,7 @@ import ThemeControl from "./components/ThemeControl.jsx";
 import { useAppState } from "./state/AppStateProvider.jsx";
 import Projects from "./pages/Projects.jsx";
 import General from "./pages/General.jsx";
+import Requirements from "./pages/Requirements.jsx";
 
 function PendingProjectSection({ title }) {
   return (
@@ -24,7 +25,7 @@ const sections = [
   ["totals", "Effort totals", "/totals"],
 ];
 export default function App() {
-  const { projects, createProject, updateProject, deleteProject } = useAppState();
+  const { projects, createProject, updateProject, deleteProject, addRequirement, updateRequirement, deleteRequirement } = useAppState();
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -179,7 +180,7 @@ export default function App() {
           id="main"
           className="mx-auto max-w-[1320px] px-5 py-7 pb-28 md:p-8 md:pb-14"
         >
-          {/* The dashboard is live; other project sections stay data-safe until implemented. */}
+          {/* The dashboard and requirements are live; effort sections remain disconnected. */}
           <Routes>
             <Route path="/" element={<Navigate to="/projects" replace />} />
             <Route
@@ -197,9 +198,17 @@ export default function App() {
               path="/projects/:projectId"
               element={project ? <General project={project} /> : <Navigate to="/projects" replace />}
             />
+            {/* Mutations stay bound to the project resolved from this route. */}
             <Route
               path="/projects/:projectId/requirements"
-              element={project ? <PendingProjectSection title="Requirements" /> : <Navigate to="/projects" replace />}
+              element={project ? (
+                <Requirements
+                  project={project}
+                  onAdd={(draft) => addRequirement(project.id, draft)}
+                  onUpdate={(id, draft) => updateRequirement(project.id, id, draft)}
+                  onDelete={(id) => deleteRequirement(project.id, id)}
+                />
+              ) : <Navigate to="/projects" replace />}
             />
             <Route
               path="/projects/:projectId/effort"
