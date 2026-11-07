@@ -2,7 +2,8 @@
 
 React + Tailwind project management prototype. The Projects dashboard supports
 session-only project creation, editing, and deletion. Project Requirements
-supports session-only add, list, edit, and confirmed delete.
+supports session-only add, list, edit, and confirmed delete. Log effort records
+dated activity hours, and Effort totals calculates project and requirement totals.
 
 ## Run
 
@@ -19,14 +20,15 @@ Run the interaction tests with `npm test`.
 ## Scope
 
 - A working Projects dashboard, a General view showing the selected project's
-  saved name, description, and owner, and project-scoped Requirements.
+  saved name, description, and owner, and project-scoped Requirements, Log effort,
+  and Effort totals pages.
 - Navigation, responsive layouts, a collapsible desktop sidebar and a light/dark button in the header.
 - Reusable UI pieces and Tailwind design tokens in a slate and blue palette.
 - Project data is kept in React memory and clears on refresh. Requirements can
   be added, edited, and deleted; deleting a requirement also removes linked
-  effort records and confirms their count and hours. Member and risk controls
-  are placeholders. Log effort and Effort totals are pending connection to
-  project data; their original mockup source files remain in `src/pages/`.
+  effort records and confirms their count and hours. Effort entries can be
+  added, corrected, reviewed, and deleted; totals are derived from saved entries.
+  Member and risk controls are placeholders.
 - The original design review PDF in `docs/PMS-V1-Mockup.pdf`.
 
 ## Requirements implementation
@@ -45,17 +47,29 @@ The [Requirements page records](docs/requirements-page/requirements.md) keep the
 approved scope, [implementation notes](docs/requirements-page/implementation.md),
 and [verification results](docs/requirements-page/verification.md) together.
 
+## Effort implementation
+
+`src/domain/effortValidation.js` validates reporting dates, project-linked
+requirements, and nonnegative hours. `src/domain/calculations.js` derives totals
+without storing them. The project-scoped effort actions live in `src/state/`,
+and the two existing routes in `src/App.jsx` render their live pages. A single
+Save effort action creates an entry for each populated activity field, including
+an explicitly entered zero.
+
+The [Log effort and Effort totals records](docs/effort-logs-and-totals/requirements.md)
+keep the approved scope, [implementation notes](docs/effort-logs-and-totals/implementation.md),
+and [verification results](docs/effort-logs-and-totals/verification.md) together.
 
 ## Files
 
 ```text
 src/App.jsx          shell and project-aware navigation
-src/pages/           project screens and remaining mockups
+src/pages/           project screens
 src/components/      shared UI and theme control
-src/domain/          project and requirement input validation
+src/domain/          input validation, effort constants, and totals calculations
 src/state/           in-memory project state and reducer
-src/mockData.js      fictional display data for original mockups
+src/mockData.js      fictional display data for legacy presentation helpers
 src/styles.css       Tailwind theme and shared styles
-tests/               dashboard, requirements, and reducer tests
+tests/               dashboard, requirements, effort, and reducer tests
 docs/                design reference
 ```

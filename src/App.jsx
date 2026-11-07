@@ -6,17 +6,8 @@ import { useAppState } from "./state/AppStateProvider.jsx";
 import Projects from "./pages/Projects.jsx";
 import General from "./pages/General.jsx";
 import Requirements from "./pages/Requirements.jsx";
-
-function PendingProjectSection({ title }) {
-  return (
-    <section className="card">
-      <h1 className="section-title">{title}</h1>
-      <p className="mt-2 text-secondary">
-        This project section is not connected to saved data yet.
-      </p>
-    </section>
-  );
-}
+import Effort from "./pages/Effort.jsx";
+import Totals from "./pages/Totals.jsx";
 
 const sections = [
   ["general", "General", ""],
@@ -25,7 +16,7 @@ const sections = [
   ["totals", "Effort totals", "/totals"],
 ];
 export default function App() {
-  const { projects, createProject, updateProject, deleteProject, addRequirement, updateRequirement, deleteRequirement } = useAppState();
+  const { projects, createProject, updateProject, deleteProject, addRequirement, updateRequirement, deleteRequirement, addEffort, updateEffort, deleteEffort } = useAppState();
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -180,7 +171,7 @@ export default function App() {
           id="main"
           className="mx-auto max-w-[1320px] px-5 py-7 pb-28 md:p-8 md:pb-14"
         >
-          {/* The dashboard and requirements are live; effort sections remain disconnected. */}
+          {/* Pages receive the selected project's data and project-scoped mutations. */}
           <Routes>
             <Route path="/" element={<Navigate to="/projects" replace />} />
             <Route
@@ -212,11 +203,11 @@ export default function App() {
             />
             <Route
               path="/projects/:projectId/effort"
-              element={project ? <PendingProjectSection title="Log effort" /> : <Navigate to="/projects" replace />}
+              element={project ? <Effort project={project} onAdd={(draft) => addEffort(project.id, draft)} onUpdate={(id, draft) => updateEffort(project.id, id, draft)} onDelete={(id) => deleteEffort(project.id, id)} /> : <Navigate to="/projects" replace />}
             />
             <Route
               path="/projects/:projectId/totals"
-              element={project ? <PendingProjectSection title="Effort totals" /> : <Navigate to="/projects" replace />}
+              element={project ? <Totals project={project} /> : <Navigate to="/projects" replace />}
             />
             <Route path="*" element={<Navigate to="/projects" replace />} />
           </Routes>

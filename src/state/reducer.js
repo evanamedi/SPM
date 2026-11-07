@@ -1,5 +1,6 @@
 import { validateProjectDraft } from "../domain/projectValidation.js";
 import { validateRequirementDraft } from "../domain/requirementValidation.js";
+import { validateEffortDraft, validateEffortEdit } from "../domain/effortValidation.js";
 
 export const initialState = { projects: [], nextId: 1 };
 
@@ -81,6 +82,42 @@ export function reducer(state, action) {
               // Remove only entries linked to the deleted internal requirement ID in this project.
               efforts: item.efforts.filter((entry) => entry.requirementId !== action.id),
             }
+          : item),
+      };
+    }
+    case "EFFORT_ADD": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      if (!project) return state;
+      const { entries, errors } = validateEffortDraft(action.draft, project.requirements);
+      if (Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        nextId: state.nextId + entries.length,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, efforts: [...item.efforts, ...entries.map((entry, index) => ({ id: `eff-${state.nextId + index}`, ...entry }))] }
+          : item),
+      };
+    }
+    case "EFFORT_UPDATE": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      const existing = project?.efforts.find((item) => item.id === action.id);
+      if (!existing) return state;
+      const { entry, errors } = validateEffortEdit(action.draft);
+      if (Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, efforts: item.efforts.map((effort) => effort.id === action.id ? { ...effort, ...entry } : effort) }
+          : item),
+      };
+    }
+    case "EFFORT_DELETE": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      if (!project?.efforts.some((item) => item.id === action.id)) return state;
+      return {
+        ...state,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, efforts: item.efforts.filter((effort) => effort.id !== action.id) }
           : item),
       };
     }
