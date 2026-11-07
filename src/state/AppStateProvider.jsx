@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer } from "react";
 import { validateProjectDraft } from "../domain/projectValidation.js";
+import { validateRequirementDraft } from "../domain/requirementValidation.js";
 import { initialState, reducer } from "./reducer.js";
 
 const AppStateContext = createContext(null);
@@ -22,6 +23,22 @@ export function AppStateProvider({ children }) {
   const deleteProject = (id) => {
     dispatch({ type: "PROJECT_DELETE", id });
   };
+  const addRequirement = (projectId, draft) => {
+    const project = state.projects.find((item) => item.id === projectId);
+    // Validate here for an immediate boolean result; the reducer repeats validation as the state integrity boundary.
+    if (!project || Object.values(validateRequirementDraft(draft, project.requirements).errors).some(Boolean)) return false;
+    dispatch({ type: "REQUIREMENT_ADD", projectId, draft });
+    return true;
+  };
+  const updateRequirement = (projectId, id, draft) => {
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project || !project.requirements.some((item) => item.id === id) || Object.values(validateRequirementDraft(draft, project.requirements, id).errors).some(Boolean)) return false;
+    dispatch({ type: "REQUIREMENT_UPDATE", projectId, id, draft });
+    return true;
+  };
+  const deleteRequirement = (projectId, id) => {
+    dispatch({ type: "REQUIREMENT_DELETE", projectId, id });
+  };
 
   return (
     <AppStateContext.Provider
@@ -30,6 +47,9 @@ export function AppStateProvider({ children }) {
         createProject,
         updateProject,
         deleteProject,
+        addRequirement,
+        updateRequirement,
+        deleteRequirement,
       }}
     >
       {children}

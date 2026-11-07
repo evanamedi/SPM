@@ -6,3 +6,7 @@ dist/
 *.log
 
 .idea/
+
+/PROJECT_IMPLEMENTATION_PLAN.md
+/docs/system-map/
+/docs/stages/
