@@ -19,16 +19,17 @@ Run the interaction tests with `npm test`.
 
 ## Scope
 
-- A working Projects dashboard, a General view showing the selected project's
-  saved name, description, and owner, and project-scoped Requirements, Log effort,
-  and Effort totals pages.
+- A working Projects dashboard, a General page for editing project details,
+  team members, and risks, and project-scoped Requirements, Log effort, and
+  Effort totals pages.
 - Navigation, responsive layouts, a collapsible desktop sidebar and a light/dark button in the header.
 - Reusable UI pieces and Tailwind design tokens in a slate and blue palette.
 - Project data is kept in React memory and clears on refresh. Requirements can
   be added, edited, and deleted; deleting a requirement also removes linked
   effort records and confirms their count and hours. Effort entries can be
   added, corrected, reviewed, and deleted; totals are derived from saved entries.
-  Member and risk controls are placeholders.
+  Member names can be added, edited, and removed. Risks can be added and edited
+  with Open, Monitoring, Mitigated, or Closed status.
 - The original design review PDF in `docs/PMS-V1-Mockup.pdf`.
 
 ## Requirements implementation
@@ -60,16 +61,28 @@ The [Log effort and Effort totals records](docs/effort-logs-and-totals/requireme
 keep the approved scope, [implementation notes](docs/effort-logs-and-totals/implementation.md),
 and [verification results](docs/effort-logs-and-totals/verification.md) together.
 
+## General implementation
+
+The General page edits the selected project's details and its member and risk
+records. `src/domain/generalValidation.js` validates member names, risk
+descriptions, and the fixed risk statuses. Project-scoped actions in `src/state/`
+use stable internal IDs from the shared session counter. Member and risk changes
+do not affect requirements or effort.
+
+The [General page records](docs/general-page/requirements.md) keep the approved
+scope, [implementation notes](docs/general-page/implementation.md), and
+[verification results](docs/general-page/verification.md) together.
+
 ## Files
 
 ```text
 src/App.jsx          shell and project-aware navigation
 src/pages/           project screens
 src/components/      shared UI and theme control
-src/domain/          input validation, effort constants, and totals calculations
+src/domain/          input validation, fixed statuses/activities, and totals calculations
 src/state/           in-memory project state and reducer
 src/mockData.js      fictional display data for legacy presentation helpers
 src/styles.css       Tailwind theme and shared styles
-tests/               dashboard, requirements, effort, and reducer tests
+tests/               dashboard, General, requirements, effort, and reducer tests
 docs/                design reference
 ```
