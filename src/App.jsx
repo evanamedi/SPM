@@ -16,7 +16,7 @@ const sections = [
   ["totals", "Effort totals", "/totals"],
 ];
 export default function App() {
-  const { projects, createProject, updateProject, deleteProject, addRequirement, updateRequirement, deleteRequirement, addEffort, updateEffort, deleteEffort } = useAppState();
+  const { projects, createProject, updateProject, deleteProject, addRequirement, updateRequirement, deleteRequirement, addEffort, updateEffort, deleteEffort, addMember, updateMember, removeMember, addRisk, updateRisk } = useAppState();
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -187,7 +187,7 @@ export default function App() {
             />
             <Route
               path="/projects/:projectId"
-              element={project ? <General project={project} /> : <Navigate to="/projects" replace />}
+              element={project ? <General project={project} onUpdate={updateProject} onAddMember={addMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onAddRisk={addRisk} onUpdateRisk={updateRisk} /> : <Navigate to="/projects" replace />}
             />
             {/* Mutations stay bound to the project resolved from this route. */}
             <Route

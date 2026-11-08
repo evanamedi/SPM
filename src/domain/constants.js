@@ -7,3 +7,5 @@ export const ACTIVITIES = [
 ];
 
 export const PERIODS = ["Daily", "Weekly"];
+
+export const riskStatuses = ["Open", "Monitoring", "Mitigated", "Closed"];

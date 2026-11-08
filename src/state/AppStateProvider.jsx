@@ -2,6 +2,7 @@ import { createContext, useContext, useReducer } from "react";
 import { validateProjectDraft } from "../domain/projectValidation.js";
 import { validateRequirementDraft } from "../domain/requirementValidation.js";
 import { validateEffortDraft, validateEffortEdit } from "../domain/effortValidation.js";
+import { validateMemberDraft, validateRiskDraft } from "../domain/generalValidation.js";
 import { initialState, reducer } from "./reducer.js";
 
 const AppStateContext = createContext(null);
@@ -23,6 +24,34 @@ export function AppStateProvider({ children }) {
   };
   const deleteProject = (id) => {
     dispatch({ type: "PROJECT_DELETE", id });
+  };
+  const addMember = (projectId, draft) => {
+    if (!state.projects.some((item) => item.id === projectId) || Object.values(validateMemberDraft(draft).errors).some(Boolean)) return false;
+    dispatch({ type: "MEMBER_ADD", projectId, draft });
+    return true;
+  };
+  const updateMember = (projectId, id, draft) => {
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project?.members.some((member) => member.id === id) || Object.values(validateMemberDraft(draft).errors).some(Boolean)) return false;
+    dispatch({ type: "MEMBER_UPDATE", projectId, id, draft });
+    return true;
+  };
+  const removeMember = (projectId, id) => {
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project?.members.some((member) => member.id === id)) return false;
+    dispatch({ type: "MEMBER_REMOVE", projectId, id });
+    return true;
+  };
+  const addRisk = (projectId, draft) => {
+    if (!state.projects.some((item) => item.id === projectId) || Object.values(validateRiskDraft(draft).errors).some(Boolean)) return false;
+    dispatch({ type: "RISK_ADD", projectId, draft });
+    return true;
+  };
+  const updateRisk = (projectId, id, draft) => {
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project?.risks.some((risk) => risk.id === id) || Object.values(validateRiskDraft(draft).errors).some(Boolean)) return false;
+    dispatch({ type: "RISK_UPDATE", projectId, id, draft });
+    return true;
   };
   const addRequirement = (projectId, draft) => {
     const project = state.projects.find((item) => item.id === projectId);
@@ -63,6 +92,11 @@ export function AppStateProvider({ children }) {
         createProject,
         updateProject,
         deleteProject,
+        addMember,
+        updateMember,
+        removeMember,
+        addRisk,
+        updateRisk,
         addRequirement,
         updateRequirement,
         deleteRequirement,

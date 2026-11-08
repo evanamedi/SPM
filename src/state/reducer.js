@@ -1,6 +1,7 @@
 import { validateProjectDraft } from "../domain/projectValidation.js";
 import { validateRequirementDraft } from "../domain/requirementValidation.js";
 import { validateEffortDraft, validateEffortEdit } from "../domain/effortValidation.js";
+import { validateMemberDraft, validateRiskDraft } from "../domain/generalValidation.js";
 
 export const initialState = { projects: [], nextId: 1 };
 
@@ -41,6 +42,64 @@ export function reducer(state, action) {
       return {
         ...state,
         projects: state.projects.filter((item) => item.id !== action.id),
+      };
+    }
+    case "MEMBER_ADD": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      const { member, errors } = validateMemberDraft(action.draft);
+      if (!project || Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        nextId: state.nextId + 1,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, members: [...item.members, { id: `mem-${state.nextId}`, ...member }] }
+          : item),
+      };
+    }
+    case "MEMBER_UPDATE": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      if (!project?.members.some((member) => member.id === action.id)) return state;
+      const { member, errors } = validateMemberDraft(action.draft);
+      if (Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, members: item.members.map((entry) => entry.id === action.id ? { ...entry, ...member } : entry) }
+          : item),
+      };
+    }
+    case "MEMBER_REMOVE": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      if (!project?.members.some((member) => member.id === action.id)) return state;
+      return {
+        ...state,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, members: item.members.filter((entry) => entry.id !== action.id) }
+          : item),
+      };
+    }
+    case "RISK_ADD": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      const { risk, errors } = validateRiskDraft(action.draft);
+      if (!project || Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        nextId: state.nextId + 1,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, risks: [...item.risks, { id: `rsk-${state.nextId}`, ...risk }] }
+          : item),
+      };
+    }
+    case "RISK_UPDATE": {
+      const project = state.projects.find((item) => item.id === action.projectId);
+      if (!project?.risks.some((risk) => risk.id === action.id)) return state;
+      const { risk, errors } = validateRiskDraft(action.draft);
+      if (Object.values(errors).some(Boolean)) return state;
+      return {
+        ...state,
+        projects: state.projects.map((item) => item.id === action.projectId
+          ? { ...item, risks: item.risks.map((entry) => entry.id === action.id ? { ...entry, ...risk } : entry) }
+          : item),
       };
     }
     case "REQUIREMENT_ADD": {
