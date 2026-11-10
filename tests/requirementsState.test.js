@@ -50,6 +50,44 @@ describe("requirement validation and state", () => {
     expect(state.projects[0].efforts.reduce((sum, e) => sum + e.hours, 0)).toBe(8);
     const invalid = reducer(state, { type: "REQUIREMENT_ADD", projectId: "prj-1", draft: requirementDraft(" one ") });
     expect(invalid).toBe(state);
+
+    // Verify that identifiers starting with a hyphen or number cannot be added.
+expect(
+  reducer(state, {
+    type: "REQUIREMENT_ADD",
+    projectId: "prj-1",
+    draft: requirementDraft("-Invalid"),
+  }),
+).toBe(state);
+
+expect(
+  reducer(state, {
+    type: "REQUIREMENT_ADD",
+    projectId: "prj-1",
+    draft: requirementDraft("1Invalid"),
+  }),
+).toBe(state);
+
+// Verify that existing requirements cannot be updated with invalid identifiers.
+expect(
+  reducer(state, {
+    type: "REQUIREMENT_UPDATE",
+    projectId: "prj-1",
+    id: one.id,
+    draft: requirementDraft("-Invalid"),
+  }),
+).toBe(state);
+
+expect(
+  reducer(state, {
+    type: "REQUIREMENT_UPDATE",
+    projectId: "prj-1",
+    id: one.id,
+    draft: requirementDraft("1Invalid"),
+  }),
+).toBe(state);
+
+    
     expect(reducer(state, { type: "REQUIREMENT_ADD", projectId: "missing", draft: requirementDraft("New") })).toBe(state);
     expect(reducer(state, { type: "REQUIREMENT_UPDATE", projectId: "prj-1", id: "missing", draft: requirementDraft("New") })).toBe(state);
     expect(reducer(state, { type: "REQUIREMENT_DELETE", projectId: "prj-2", id: one.id })).toBe(state);
@@ -61,4 +99,25 @@ describe("requirement validation and state", () => {
     const reused = add(deleted, "prj-2", requirementDraft("Next"));
     expect(reused.projects[1].requirements[1].id).toBe("req-6");
   });
+
+  it("requires requirement identifiers to start with a letter", () => {
+  // Identifiers beginning with letters should be accepted.
+  const validIdentifiers = ["REQ-001", "R-1", "FR-2026", "REQ001"];
+
+  // Identifiers beginning with numbers or hyphens should be rejected.
+  const invalidIdentifiers = ["1-REQ", "123", "-REQ-001"];
+
+  validIdentifiers.forEach((identifier) => {
+    expect(
+      validateRequirementDraft(requirementDraft(identifier)).errors.identifier,
+    ).toBe("");
+  });
+
+  invalidIdentifiers.forEach((identifier) => {
+    expect(
+      validateRequirementDraft(requirementDraft(identifier)).errors.identifier,
+    ).toBe("Requirement identifiers must start with a letter.");
+  });
+});
+
 });
