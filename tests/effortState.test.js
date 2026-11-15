@@ -28,6 +28,15 @@ describe("effort validation and state", () => {
     let state = project(project(initialState, "A"), "B");
     state = requirement(state, "prj-1", "R1");
     state = requirement(state, "prj-2", "R2");
+    // Seed an existing team member so effort validation has capacity.
+    state = {
+      ...state,
+      projects: state.projects.map((item) =>
+        item.id === "prj-1"
+          ? {...item, members: [{id: "mem-existing"}]}
+          : item
+      ),
+    };
     const draft = effortDraft("req-3", { [ACTIVITIES[0]]: "0", [ACTIVITIES[1]]: "2.5" });
     state = reducer(state, { type: "EFFORT_ADD", projectId: "prj-1", draft });
     expect(state.projects[0].efforts.map((entry) => entry.id)).toEqual(["eff-5", "eff-6"]);

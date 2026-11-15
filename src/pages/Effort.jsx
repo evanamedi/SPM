@@ -21,13 +21,14 @@ export default function Effort({ project, onAdd, onUpdate, onDelete }) {
   const editDialog = useRef(null);
   const deleteDialog = useRef(null);
   const requirements = project.requirements ?? [];
+  const teamSize = (project.members ?? []).length; // get team size for validation
   const efforts = [...(project.efforts ?? [])].sort((a, b) => b.date.localeCompare(a.date));
 
   function save(event) {
     event.preventDefault();
     //const result = validateEffortDraft(draft, requirements);
     // Validate against existing entries to display cumulative-limit errors before saving.
-    const result = validateEffortDraft(draft, requirements, efforts);
+    const result = validateEffortDraft(draft, requirements, efforts, teamSize);
     setErrors(result.errors);
     if (Object.values(result.errors).some(Boolean)) return;
     if (onAdd?.(draft)) { setDraft(blankDraft()); setErrors({}); }
@@ -51,7 +52,7 @@ export default function Effort({ project, onAdd, onUpdate, onDelete }) {
     // const result = validateEffortEdit(editDraft);
     
     // Exclude the current entry when checking the updated activity total.
-    const result = validateEffortEdit(editDraft, efforts, editing.id);
+    const result = validateEffortEdit(editDraft, efforts, editing.id, teamSize);
 
     setEditErrors(result.errors);
     if (Object.values(result.errors).some(Boolean)) return;

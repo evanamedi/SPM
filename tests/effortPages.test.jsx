@@ -17,7 +17,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const project = { id: "prj-1", name: "Alpha", requirements: [{ id: "req-1", identifier: "R-1", description: "Requirement one" }], efforts: [] };
+const project = { 
+  id: "prj-1", 
+  name: "Alpha", 
+  members: [{id: "mem-1"}],
+  requirements: [{ id: "req-1", identifier: "R-1", description: "Requirement one" }], 
+  efforts: [] };
 
 const projectWithTwoRequirements = {
   ...project,
@@ -30,6 +35,15 @@ const projectWithTwoRequirements = {
     },
   ],
 };
+
+// Use this fixture only for tests that ned two members.
+const twoMemberProject = {
+  ...projectWithTwoRequirements,
+  members: [
+    {id: "mem-1"},
+    {id: "mem-2"}
+  ]
+}
 
 async function addProject(user, name) {
   await user.click(screen.getAllByRole("button", { name: "New project" })[0]);
@@ -149,6 +163,13 @@ describe("effort pages", () => {
     await addProject(user, "Integrated project");
     await user.click(screen.getByRole("link", { name: "Integrated project" }));
     const nav = screen.getByRole("navigation", { name: "Project sections" });
+
+    await user.click(within(nav).getByRole("link", { name: "General" }));
+    await user.type(
+      screen.getByRole("textbox", {name: "Add team member"}), "Same"
+    );
+    await  user.click(screen.getByRole("button", {name: "Add member"}));
+
     await user.click(within(nav).getByRole("link", { name: "Requirements" }));
     await user.type(screen.getByLabelText(/Identifier/), "R-9");
     await user.selectOptions(screen.getByLabelText(/Type/), "Functional");
@@ -199,6 +220,12 @@ describe("effort pages", () => {
       onAdd={onAdd}
     />
   );
+
+  const addEffortSection = screen.getByRole("region", { name: /add effort/i });
+fireEvent.change(
+  within(addEffortSection).getByLabelText(/Reporting date/i),
+  { target: { value: "2026-11-10" } }
+); 
 
   await user.selectOptions(
     screen.getByRole("combobox", { name: "Requirement *" }),

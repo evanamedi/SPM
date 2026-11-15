@@ -16,6 +16,14 @@ function validateHours(value) {
     : { blank: false, value: null, error: "Enter a finite number of hours greater than or equal to zero." };
 }
 
+// Calculate the maximum activity hours based on the number of project team members.
+// The default of 1 preserves existing behavior for any older direct validation calls that haven't yet been updated to pass a team size
+export function getEffortLimit(period, teamSize = 1) {
+  const hoursPerMember = period === "Daily" ? 24 : 168;
+
+  return hoursPerMember * teamSize;
+}
+
 // Returns the date of the week containing te reporting date.
 // Allows weekly entries to be grouped consistently from Mondat thru Sunday
 function getWeekStart(dateValue) {
@@ -31,7 +39,7 @@ function getWeekStart(dateValue) {
 
 // Calculate existing hours fot the same activity and reporting period
 // excludeId is used when editing so the curent entry is not counted twice.
-function getExisitingActivityHours(efforts, {date, period, activity, excludeId = null}) {
+function getExistingActivityHours(efforts, {date, period, activity, excludeId = null}) {
   const targetWeek = period === "Weekly" ? getWeekStart(date) : null;
 
   return efforts.reduce((total, effort) => {
@@ -44,12 +52,20 @@ function getExisitingActivityHours(efforts, {date, period, activity, excludeId =
     const samePeriod = period === "Daily" ? effort.date === date :
      getWeekStart(effort.date) === targetWeek;
 
+    // Ignore invalid saved dates rather than attempting to group them into a week.
+    if (!isValidEffortDate(effort.date)) return total;
+
      return samePeriod ? total + Number(effort.hours) : total;
   }, 0);
 }
 
 // Update function decalaration to accept 3 parameters to access effort entries t check limits
-export function validateEffortDraft(draft = {}, requirements = [], existingEfforts = []) {
+export function validateEffortDraft(
+  draft = {}, 
+  requirements = [], 
+  existingEfforts = [],
+  teamSize = 1,
+) {
   const requirementId = String(draft.requirementId ?? "");
   const requirement = requirements.find((item) => item.id === requirementId);
   const date = draft.date;
@@ -73,10 +89,10 @@ export function validateEffortDraft(draft = {}, requirements = [], existingEffor
     if(!result.blank && !result.error) {
       // Apply the activity-specific limit only when the date and period are valid.
       if(errors.date === "" && errors.period === "") {
-        const limit = period === "Daily" ? 24 : 168;
+        const limit = getEffortLimit(period, teamSize);
 
         // Include previously saved hours for this activity and reporting period.
-        const existingHours = getExisitingActivityHours(existingEfforts, {
+        const existingHours = getExistingActivityHours(existingEfforts, {
           date,
           period,
           activity,
@@ -84,7 +100,9 @@ export function validateEffortDraft(draft = {}, requirements = [], existingEffor
 
         // Reject the new entry if its addition would exceed the reporting-period limit.
         if(existingHours + result.value > limit) {
-          errors[activity] = 
+          errors[activity] = teamSize == 0
+          ? "Add at least one team member in General settings before logging effort."
+          : 
           `${activity} hours cannot exceed ${limit} hours per ${period.toLocaleLowerCase()} reporting period.`;
         }
       }
@@ -99,7 +117,12 @@ export function validateEffortDraft(draft = {}, requirements = [], existingEffor
 }
 
 // Limit hours on edit
-export function validateEffortEdit(draft = {}, existingEfforts = [], excludeId = null) {
+export function validateEffortEdit(
+  draft = {}, 
+  existingEfforts = [], 
+  excludeId = null,
+  teamSize = 1,
+) {
   const date = draft.date;
   const activity = String(draft.activity ?? "");
   const hours = validateHours(draft.hours);
@@ -113,9 +136,9 @@ export function validateEffortEdit(draft = {}, existingEfforts = [], excludeId =
   // Validate the updated hours against the remaining entries in the same period.
   // The current entry is excluded because its replacement hours are being evaluated.
   if(!errors.date && !errors.activity && !errors.hours && PERIODS.includes(draft.period)) {
-    const limit = draft.period === "Daily" ? 24 : 168;
+    const limit = getEffortLimit(draft.period, teamSize);
 
-    const existingHours = getExisitingActivityHours(existingEfforts, {
+    const existingHours = getExistingActivityHours(existingEfforts, {
       date,
       period: draft.period,
       activity,
@@ -123,8 +146,9 @@ export function validateEffortEdit(draft = {}, existingEfforts = [], excludeId =
     });
 
     if(existingHours + hours.value > limit) {
-      errors.hours = 
-      `${activity} hours cannot exceed ${limit} hours per ${draft.period.toLowerCase()} reporting period.`;
+      errors.hours = teamSize === 0
+      ? "Add at least one team member in General settings before logging effort."
+      : `${activity} hours cannot exceed ${limit} hours per ${draft.period.toLowerCase()} reporting period.`;
     }
   }
 
