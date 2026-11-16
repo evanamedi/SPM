@@ -17,7 +17,33 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const project = { id: "prj-1", name: "Alpha", requirements: [{ id: "req-1", identifier: "R-1", description: "Requirement one" }], efforts: [] };
+const project = { 
+  id: "prj-1", 
+  name: "Alpha", 
+  members: [{id: "mem-1"}],
+  requirements: [{ id: "req-1", identifier: "R-1", description: "Requirement one" }], 
+  efforts: [] };
+
+const projectWithTwoRequirements = {
+  ...project,
+  requirements: [
+    ...project.requirements,
+    {
+      id: "req-2",
+      identifier: "R-2",
+      description: "Requirement two",
+    },
+  ],
+};
+
+// Use this fixture only for tests that ned two members.
+const twoMemberProject = {
+  ...projectWithTwoRequirements,
+  members: [
+    {id: "mem-1"},
+    {id: "mem-2"}
+  ]
+}
 
 async function addProject(user, name) {
   await user.click(screen.getAllByRole("button", { name: "New project" })[0]);
@@ -82,7 +108,7 @@ describe("effort pages", () => {
     expect(hours.value).toBe("not-a-number"); expect(onUpdate).not.toHaveBeenCalled();
     await user.clear(hours); await user.type(hours, "3.5");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(onUpdate).toHaveBeenCalledWith("eff-4", { date: "2026-03-02", activity: ACTIVITIES[0], hours: 3.5 });
+    expect(onUpdate).toHaveBeenCalledWith("eff-4", { date: "2026-03-02", period: "Weekly", activity: ACTIVITIES[0], hours: 3.5 });
     await user.click(screen.getByRole("button", { name: "Delete effort 1" }));
     const confirm = screen.getByRole("dialog", { name: "Delete effort?" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
@@ -137,6 +163,13 @@ describe("effort pages", () => {
     await addProject(user, "Integrated project");
     await user.click(screen.getByRole("link", { name: "Integrated project" }));
     const nav = screen.getByRole("navigation", { name: "Project sections" });
+
+    await user.click(within(nav).getByRole("link", { name: "General" }));
+    await user.type(
+      screen.getByRole("textbox", {name: "Add team member"}), "Same"
+    );
+    await  user.click(screen.getByRole("button", {name: "Add member"}));
+
     await user.click(within(nav).getByRole("link", { name: "Requirements" }));
     await user.type(screen.getByLabelText(/Identifier/), "R-9");
     await user.selectOptions(screen.getByLabelText(/Type/), "Functional");
@@ -151,4 +184,229 @@ describe("effort pages", () => {
     await user.click(within(nav).getByRole("link", { name: "Log effort" }));
     expect(screen.getByText("R-9")).toBeTruthy();
   });
+
+  // Daily limit across requirements
+  it("rejects daily activity hours exceeding 24 across project requirements", async () => {
+  const user = userEvent.setup();
+  const activity = ACTIVITIES[0];
+
+  const existingEfforts = [
+    {
+      id: "eff-1",
+      date: "2026-11-10",
+      period: "Daily",
+      requirementId: "req-1",
+      activity,
+      hours: 20,
+    },
+    {
+      id: "eff-2",
+      date: "2026-11-10",
+      period: "Daily",
+      requirementId: "req-2",
+      activity,
+      hours: 3,
+    },
+  ];
+
+  const onAdd = vi.fn(() => true);
+
+  render(
+    <Effort
+      project={{
+        ...projectWithTwoRequirements,
+        efforts: existingEfforts,
+      }}
+      onAdd={onAdd}
+    />
+  );
+
+  const addEffortSection = screen.getByRole("region", { name: /add effort/i });
+fireEvent.change(
+  within(addEffortSection).getByLabelText(/Reporting date/i),
+  { target: { value: "2026-11-10" } }
+); 
+
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Requirement *" }),
+    "req-1"
+  );
+
+  await user.type(
+    screen.getByRole("textbox", { name: `${activity} hours` }),
+    "2"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Save effort" }));
+
+  expect(onAdd).not.toHaveBeenCalled();
+  expect(screen.getByText(/cannot exceed 24 hours per daily reporting period/i)).toBeTruthy();
+});
+
+// Weekly limit across dates and requirements
+it("rejects weekly activity hours exceeding 168 across project requirements", async () => {
+  const user = userEvent.setup();
+  const activity = ACTIVITIES[0];
+
+  const existingEfforts = [
+    {
+      id: "eff-1",
+      date: "2026-11-09",
+      period: "Weekly",
+      requirementId: "req-1",
+      activity,
+      hours: 100,
+    },
+    {
+      id: "eff-2",
+      date: "2026-11-10",
+      period: "Weekly",
+      requirementId: "req-2",
+      activity,
+      hours: 60,
+    },
+  ];
+
+  const onAdd = vi.fn(() => true);
+
+  render(
+    <Effort
+      project={{
+        ...projectWithTwoRequirements,
+        efforts: existingEfforts,
+      }}
+      onAdd={onAdd}
+    />
+  );
+
+  // Select Weekly using the period field in your existing form.
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /Period/ }),
+    "Weekly"
+  );
+
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Requirement *" }),
+    "req-1"
+  );
+
+  await user.type(
+    screen.getByRole("textbox", { name: `${activity} hours` }),
+    "9"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Save effort" }));
+
+  expect(onAdd).not.toHaveBeenCalled();
+  expect(screen.getByText(/cannot exceed 168 hours per weekly reporting period/i)).toBeTruthy();
+});
+
+// Daily and Weekly entries are separate
+it("keeps daily and weekly activity limits separate", async () => {
+  const user = userEvent.setup();
+  const activity = ACTIVITIES[0];
+
+  const existingEfforts = [
+    {
+      id: "eff-1",
+      date: "2026-11-10",
+      period: "Daily",
+      requirementId: "req-1",
+      activity,
+      hours: 24,
+    },
+  ];
+
+  const onAdd = vi.fn(() => true);
+
+  render(
+    <Effort
+      project={{ ...project, efforts: existingEfforts }}
+      onAdd={onAdd}
+    />
+  );
+
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /Period/ }),
+    "Weekly"
+  );
+
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: "Requirement *" }),
+    "req-1"
+  );
+
+  await user.type(
+    screen.getByRole("textbox", { name: `${activity} hours` }),
+    "8"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Save effort" }));
+
+  expect(onAdd).toHaveBeenCalledTimes(1);
+});
+
+// Editing respects the weekly limit
+it("enforces the weekly limit when editing an existing effort entry", async () => {
+  const user = userEvent.setup();
+  const activity = ACTIVITIES[0];
+
+  const entries = [
+    {
+      id: "eff-1",
+      date: "2026-03-02",
+      period: "Weekly",
+      requirementId: "req-1",
+      activity,
+      hours: 2,
+    },
+    {
+      id: "eff-2",
+      date: "2026-03-03",
+      period: "Weekly",
+      requirementId: "req-1",
+      activity,
+      hours: 158,
+    },
+  ];
+
+  const onUpdate = vi.fn(() => true);
+
+  render(
+    <Effort
+      project={{ ...project, efforts: entries }}
+      onUpdate={onUpdate}
+    />
+  );
+
+  await user.click(screen.getByRole("button", { name: "Edit effort 2" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Edit effort" });
+  const hours = within(dialog).getByLabelText("Hours");
+
+  await user.clear(hours);
+  await user.type(hours, "11");
+
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(onUpdate).not.toHaveBeenCalled();
+  expect(within(dialog).getByText(/cannot exceed 168 hours per weekly reporting period/i)).toBeTruthy();
+
+  // The original 2 hours are excluded when calculating the edited total.
+  await user.clear(hours);
+  await user.type(hours, "10");
+
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(onUpdate).toHaveBeenCalledWith(
+    "eff-1",
+    {
+      date: "2026-03-02",
+      period: "Weekly",
+      activity,
+      hours: 10,
+    }
+  );
+});
+
 });

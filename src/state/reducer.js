@@ -147,7 +147,16 @@ export function reducer(state, action) {
     case "EFFORT_ADD": {
       const project = state.projects.find((item) => item.id === action.projectId);
       if (!project) return state;
-      const { entries, errors } = validateEffortDraft(action.draft, project.requirements);
+      //const { entries, errors } = validateEffortDraft(action.draft, project.requirements);
+
+      // Pass saved projecr efforts so validation can enforce cumulative activity limits.
+      const {entries, errors} = validateEffortDraft(
+        action.draft,
+        project.requirements,
+        project.efforts,
+        project.members.length
+      );
+
       if (Object.values(errors).some(Boolean)) return state;
       return {
         ...state,
@@ -161,7 +170,17 @@ export function reducer(state, action) {
       const project = state.projects.find((item) => item.id === action.projectId);
       const existing = project?.efforts.find((item) => item.id === action.id);
       if (!existing) return state;
-      const { entry, errors } = validateEffortEdit(action.draft);
+      //const { entry, errors } = validateEffortEdit(action.draft);
+
+      // Passing the existing period ensures that the entry continues to use its original Daily or Weekly limit.
+      // Preserve the original reporting period and exclude the edited entry when calculating the updated activity total.
+      const {entry, errors} = validateEffortEdit(
+        {...action.draft, period: existing.period},
+        project.efforts,
+        action.id,
+        project.members.length
+      );
+      
       if (Object.values(errors).some(Boolean)) return state;
       return {
         ...state,
