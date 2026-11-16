@@ -154,7 +154,7 @@ export function reducer(state, action) {
         action.draft,
         project.requirements,
         project.efforts,
-        Math.max(1, project.members.length), // Fallback to 1 if no members added yet
+        project.members.length
       );
 
       if (Object.values(errors).some(Boolean)) return state;
@@ -178,7 +178,7 @@ export function reducer(state, action) {
         {...action.draft, period: existing.period},
         project.efforts,
         action.id,
-        Math.max(1, project.members.length), // Fallback to 1 if no members added yet
+        project.members.length
       );
       
       if (Object.values(errors).some(Boolean)) return state;
